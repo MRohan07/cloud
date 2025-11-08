@@ -1,0 +1,43 @@
+version: '3.8'
+services:
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: example
+      MYSQL_DATABASE: fitplate
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./sql/seed_meals.sql:/docker-entrypoint-initdb.d/02-seed_meals.sql:ro
+    ports:
+      - "3306:3306"
+
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: example
+      DB_NAME: fitplate
+      NODE_ENV: production
+    restart: always
+    depends_on:
+      - db
+    ports:
+      - "3000:3000"
+
+  web:
+    image: nginx:stable-alpine
+    volumes:
+      - ./public:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+
+volumes:
+  db_data:
